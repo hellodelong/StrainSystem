@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心脏应变分析 - 超声心动图应变分析系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        info: '#86909C'
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <i class="fa fa-cube text-primary text-2xl"></i>
+                        <span class="font-bold text-xl text-gray-800">超声心动图应变分析系统</span>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- 导航链接 -->
+                    <div class="hidden md:flex items-center space-x-1">
+                        <a href="/" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">首页</a>
+                        <a href="/strain-analysis" class="px-3 py-2 rounded-md text-sm font-medium text-white bg-primary">心脏应变分析</a>
+                        {% if user and user.role == 'admin' %}
+                        <a href="/user-management" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">用户管理</a>
+                        {% endif %}
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">项目</a>
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">团队</a>
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">文档</a>
+                    </div>
+                    
+                    <!-- 用户信息 -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 focus:outline-none">
+                            <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                <i class="fa fa-user text-primary"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700 group-hover:text-primary transition-colors">
+                                {{ user.name }}
+                            </span>
+                            <i class="fa fa-angle-down text-gray-500 group-hover:text-primary transition-colors"></i>
+                        </button>
+                        
+                        <!-- 下拉菜单 -->
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-user-circle mr-2"></i>个人资料
+                            </a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-cog mr-2"></i>系统设置
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-sign-out mr-2"></i>退出登录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 主要内容区域 -->
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fadeIn">
+        <!-- Flash消息显示区域 -->
+        <div id="flashMessages" class="fixed top-4 right-4 z-50 space-y-2"></div>
+        
+        <div class="mb-8">
+            <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800 mb-2">心脏应变分析</h1>
+            <p class="text-gray-600">上传超声心动图图像进行应变分析</p>
+        </div>
+        
+        <!-- 上传区域 -->
+        <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">上传图像文件</h2>
+            
+            <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data" class="space-y-6">
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                    <i class="fa fa-cloud-upload text-4xl text-gray-400 mb-4"></i>
+                    <p class="text-gray-600 mb-2">拖拽文件到这里或点击选择文件</p>
+                    <p class="text-sm text-gray-500 mb-4">支持PNG、JPG格式的图像文件</p>
+                    <input type="file" name="files" id="fileInput" multiple accept=".png,.jpg,.jpeg" class="hidden">
+                    <button type="button" id="selectFilesBtn" class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                        选择文件
+                    </button>
+                </div>
+                
+                <div id="fileList" class="hidden">
+                    <h3 class="font-medium text-gray-700 mb-2">已选择的文件:</h3>
+                    <ul id="fileListItems" class="space-y-2"></ul>
+                </div>
+                
+                <div class="flex justify-end">
+                    <button type="submit" id="uploadBtn" class="bg-primary hover:bg-secondary text-white font-medium py-2 px-6 rounded-lg transition-colors disabled:opacity-50" disabled>
+                        开始分析
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- 分析结果区域 -->
+        <div id="resultsSection" class="bg-white rounded-xl shadow-sm p-6 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4">分析结果</h2>
+            <div id="resultsContent" class="space-y-4"></div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-sm text-gray-500">© 2024 超声心动图应变分析系统. 保留所有权利。</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-github text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-twitter text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-linkedin text-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // 文件选择功能
+        const fileInput = document.getElementById('fileInput');
+        const selectFilesBtn = document.getElementById('selectFilesBtn');
+        const fileList = document.getElementById('fileList');
+        const fileListItems = document.getElementById('fileListItems');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadForm = document.getElementById('uploadForm');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsContent = document.getElementById('resultsContent');
+        const flashMessages = document.getElementById('flashMessages');
+        
+        // 页面加载完成后检查是否有flash消息
+        window.addEventListener('DOMContentLoaded', function() {
+            // 检查是否有来自服务器的flash消息
+            checkFlashMessages();
+        });
+        
+        selectFilesBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', () => {
+            updateFileList();
+        });
+        
+        function updateFileList() {
+            const files = fileInput.files;
+            
+            if (files.length > 0) {
+                fileList.classList.remove('hidden');
+                fileListItems.innerHTML = '';
+                
+                for (let i = 0; i < files.length; i++) {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between p-2 bg-gray-50 rounded';
+                    li.innerHTML = `
+                        <span class="text-sm text-gray-700">${files[i].name}</span>
+                        <span class="text-xs text-gray-500">${formatFileSize(files[i].size)}</span>
+                    `;
+                    fileListItems.appendChild(li);
+                }
+                
+                uploadBtn.disabled = false;
+            } else {
+                fileList.classList.add('hidden');
+                uploadBtn.disabled = true;
+            }
+        }
+        
+        // 检查并显示flash消息
+        function checkFlashMessages() {
+            // 这里可以添加从服务器获取消息的逻辑
+            // 目前我们只是演示如何显示和隐藏消息
+        }
+        
+        // 显示消息的函数
+        function showMessage(message, type = 'info') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-4 rounded-lg shadow-lg transform transition-all duration-300 ${
+                type === 'success' ? 'bg-green-500 text-white' : 
+                type === 'error' ? 'bg-red-500 text-white' : 
+                'bg-blue-500 text-white'
+            }`;
+            messageDiv.textContent = message;
+            messageDiv.style.opacity = '0';
+            messageDiv.style.transform = 'translateX(100%)';
+            
+            flashMessages.appendChild(messageDiv);
+            
+            // 触发重排，然后开始动画
+            setTimeout(() => {
+                messageDiv.style.opacity = '1';
+                messageDiv.style.transform = 'translateX(0)';
+            }, 10);
+            
+            // 2秒后自动隐藏并移除消息
+            setTimeout(() => {
+                messageDiv.style.opacity = '0';
+                messageDiv.style.transform = 'translateX(100%)';
+                // 动画结束后移除元素
+                setTimeout(() => {
+                    if (messageDiv.parentNode) {
+                        messageDiv.parentNode.removeChild(messageDiv);
+                    }
+                }, 300);
+            }, 2000);
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 表单提交处理
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(uploadForm);
+            
+            // 显示加载状态
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = '分析中...';
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    // 显示上传成功的消息，2秒后自动消失
+                    showMessage(`成功上传 ${formData.getAll('files').length} 个文件`, 'success');
+                    
+                    const result = await response.json();
+                    displayResults(result);
+                } else {
+                    throw new Error('上传失败');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('分析过程中出现错误，请稍后重试', 'error');
+            } finally {
+                // 恢复按钮状态
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = '开始分析';
+            }
+        });
+        
+        function displayResults(result) {
+            resultsSection.classList.remove('hidden');
+            resultsContent.innerHTML = `
+                <div class="p-4 bg-green-50 border border-green-200 rounded-lg">
+                    <h3 class="font-medium text-green-800 mb-2">分析完成</h3>
+                    <p class="text-green-700">已成功分析 ${result.fileCount} 个文件</p>
+                    <div class="mt-4">
+                        <p class="text-sm text-gray-600">分析结果示例：</p>
+                        <div class="mt-2 p-3 bg-white rounded border">
+                            <p class="text-sm"><strong>文件名:</strong> ${result.sampleFileName}</p>
+                            <p class="text-sm"><strong>应变值:</strong> ${result.sampleStrainValue}</p>
+                            <p class="text-sm"><strong>分析时间:</strong> ${new Date().toLocaleString()}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button onclick="downloadReport()" class="bg-primary hover:bg-secondary text-white font-medium py-2 px-4 rounded-lg transition-colors">
+                            下载详细报告
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // 滚动到结果区域
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function downloadReport() {
+            alert('报告下载功能将在后续版本中实现');
+        }
+    </script>
+</body>
+</html>

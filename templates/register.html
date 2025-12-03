@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 超声心动图应变分析系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+    
+    <style>
+        /* 增强的动态背景动画 */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            animation: gradientShift 15s ease infinite;
+            background-size: 400% 400%;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* 粒子背景效果 */
+        .particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            animation: float 15s infinite ease-in-out;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(0) translateX(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-1000%) translateX(1000%) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        /* 卡片悬停效果 */
+        .register-card {
+            backdrop-filter: blur(16px);
+            transition: all 0.3s ease;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .register-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+        }
+        
+        /* 输入框动画效果 */
+        .input-wrapper {
+            position: relative;
+        }
+        
+        .input-wrapper input:focus ~ label,
+        .input-wrapper input:not(:placeholder-shown) ~ label {
+            transform: translateY(-12px) scale(0.85);
+            color: #165DFF;
+            font-weight: 500;
+            opacity: 0; /* 当用户输入时，提示文字变为透明 */
+        }
+        
+        .input-wrapper input:focus {
+            border-color: #165DFF;
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+        }
+        
+        /* 增强按钮效果 */
+        .enhanced-btn {
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        
+        .enhanced-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+            z-index: -1;
+        }
+        
+        .enhanced-btn:hover::before {
+            transform: translateX(100%);
+        }
+        
+        /* 社交媒体按钮悬停效果 */
+        .social-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .social-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 加载动画 */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .spin-animation {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-sans">
+    <!-- 粒子背景容器 -->
+    <div id="particles-js" class="particles-container"></div>
+    
+    <div class="container mx-auto px-4 py-8">
+        <div class="register-card mx-auto max-w-md bg-white/90 rounded-2xl shadow-xl overflow-hidden">
+            <!-- 注册卡片头部 -->
+            <div class="bg-primary p-6 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-full mb-4">
+                    <i class="fa fa-user-plus text-white text-3xl"></i>
+                </div>
+                <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white text-shadow">用户注册</h2>
+                <p class="text-white/80 mt-2">创建您的账户以访问系统</p>
+            </div>
+            
+            <!-- 注册表单 -->
+            <div class="p-8">
+                <!-- 错误消息显示 -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center">
+                                <i class="fa fa-exclamation-circle mr-2"></i>
+                                <span>{{ message }}</span>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <form method="POST" class="space-y-6" enctype="multipart/form-data">
+                    <!-- 用户名输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-user text-neutral"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                name="username" 
+                                id="username"
+                                placeholder=" "
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="username" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                用户名
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 手机号输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-phone text-neutral"></i>
+                            </span>
+                            <input 
+                                type="tel" 
+                                name="phone" 
+                                id="phone"
+                                placeholder=" "
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="phone" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                手机号
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 显示姓名输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-id-card text-neutral"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                name="name" 
+                                id="name"
+                                placeholder=" "
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="name" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                姓名
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 工作单位输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-building text-neutral"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                name="workplace" 
+                                id="workplace"
+                                placeholder=" "
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="workplace" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                工作单位
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 职务输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-briefcase text-neutral"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                name="position" 
+                                id="position"
+                                placeholder=" "
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="position" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                职务
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 科室输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-users text-neutral"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                name="department" 
+                                id="department"
+                                placeholder=" "
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="department" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                科室
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 密码输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-lock text-neutral"></i>
+                            </span>
+                            <input 
+                                type="password" 
+                                name="password" 
+                                id="password"
+                                placeholder=" "
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="password" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                密码
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 确认密码输入 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-lock text-neutral"></i>
+                            </span>
+                            <input 
+                                type="password" 
+                                name="confirm_password" 
+                                id="confirm_password"
+                                placeholder=" "
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="confirm_password" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                确认密码
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 头像上传 -->
+                    <div class="input-wrapper">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-4">
+                                <i class="fa fa-camera text-neutral"></i>
+                            </span>
+                            <input 
+                                type="file" 
+                                name="avatar" 
+                                id="avatar"
+                                accept="image/*"
+                                required
+                                class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all-300"
+                            >
+                            <label for="avatar" class="absolute left-12 top-1/2 transform -translate-y-1/2 text-neutral pointer-events-none transition-all-300">
+                                头像上传
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 注册按钮 -->
+                    <button 
+                        type="submit"
+                        class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-3 px-4 rounded-lg transition-all duration-300 flex items-center justify-center group enhanced-btn"
+                    >
+                        <span>创建账户</span>
+                        <i class="fa fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                    </button>
+                </form>
+            </div>
+            
+            <!-- 底部登录提示 -->
+            <div class="bg-light p-4 text-center">
+                <p class="text-sm text-gray-600">
+                    已有账户？ <a href="{{ url_for('login') }}" class="text-primary hover:text-secondary font-medium">立即登录</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 粒子背景生成脚本 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const particlesContainer = document.getElementById('particles-js');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                createParticle();
+            }
+            
+            function createParticle() {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                // 随机大小 (2px 到 8px)
+                const size = Math.random() * 6 + 2;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                
+                // 随机位置
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                
+                // 随机颜色和透明度
+                const colors = [
+                    'rgba(255, 255, 255, 0.7)',
+                    'rgba(255, 255, 255, 0.5)',
+                    'rgba(255, 255, 255, 0.3)',
+                    'rgba(102, 126, 234, 0.5)',
+                    'rgba(118, 75, 162, 0.5)'
+                ];
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                // 随机动画延迟和持续时间
+                const delay = Math.random() * 15;
+                const duration = Math.random() * 20 + 10;
+                particle.style.animationDelay = `${delay}s`;
+                particle.style.animationDuration = `${duration}s`;
+                
+                particlesContainer.appendChild(particle);
+                
+                // 粒子动画结束后重新生成
+                setTimeout(() => {
+                    particle.remove();
+                    createParticle();
+                }, duration * 1000);
+            }
+        });
+    </script>
+    
+    <!-- 简单的脚本增强用户体验 -->
+    <script>
+        // 表单提交时添加加载效果
+        document.querySelector('form').addEventListener('submit', function() {
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 注册中...';
+        });
+        
+        // 自动聚焦第一个输入框
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('username').focus();
+        });
+    </script>
+</body>
+</html>

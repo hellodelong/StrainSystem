@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模型推理结果 - 超声心动图应变分析系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+    
+    <style>
+        /* 背景动画 */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            animation: gradientShift 15s ease infinite;
+            background-size: 400% 400%;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* 卡片悬停效果 */
+        .result-card {
+            backdrop-filter: blur(16px);
+            transition: all 0.3s ease;
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* 图像网格悬停效果 */
+        .image-grid-item:hover {
+            transform: scale(1.05);
+        }
+        
+        /* 加载动画 */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 页面头部 -->
+        <div class="result-card mx-auto bg-white/90 rounded-2xl shadow-xl overflow-hidden mb-8">
+            <div class="bg-primary p-6 text-center">
+                <div class="flex items-center justify-center mb-4">
+                    <i class="fa fa-heartbeat text-white text-3xl mr-3"></i>
+                    <h1 class="text-2xl font-bold text-white text-shadow">超声心动图应变分析系统结果</h1>
+                </div>
+                <p class="text-white/90">模型推理已完成，以下是分析结果</p>
+            </div>
+            
+            <!-- 结果概览 -->
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-green-50 rounded-xl p-6 text-center">
+                        <i class="fa fa-line-chart text-green-500 text-3xl mb-3"></i>
+                        <h3 class="font-semibold text-lg mb-1">关键点检测</h3>
+                        <p class="text-2xl font-bold text-green-500">{{ result.keypoint_count }}</p>
+                        <p class="text-gray-600">每张图像检测 {{ result.keypoint_count }} 个关键点</p>
+                    </div>
+                    
+                    <div class="bg-purple-50 rounded-xl p-6 text-center">
+                        <i class="fa fa-clock-o text-purple-500 text-3xl mb-3"></i>
+                        <h3 class="font-semibold text-lg mb-1">处理时间</h3>
+                        <p class="text-2xl font-bold text-purple-500">{{ result.processing_time }}</p>
+                        <p class="text-gray-600">模型推理耗时</p>
+                    </div>
+                    
+                    <div class="bg-yellow-50 rounded-xl p-6 text-center">
+                        <i class="fa fa-arrows-h text-yellow-500 text-3xl mb-3"></i>
+                        <h3 class="font-semibold text-lg mb-1">心肌长度</h3>
+                        <p class="text-2xl font-bold text-yellow-500" id="myocardium-length">-</p>
+                        <p class="text-gray-600">当前帧心肌中心线长度</p>
+                    </div>
+                    
+                    <div class="bg-red-50 rounded-xl p-6 text-center">
+                        <i class="fa fa-area-chart text-red-500 text-3xl mb-3"></i>
+                        <h3 class="font-semibold text-lg mb-1">应变值</h3>
+                        <p class="text-2xl font-bold text-red-500" id="strain-value">-</p>
+                        <p class="text-gray-600">当前帧应变值</p>
+                    </div>
+                </div>
+                
+                <!-- 应变值表格 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                        <i class="fa fa-table mr-2 text-primary"></i>
+                        所有帧应变值
+                    </h2>
+                    
+                    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">帧编号</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">心肌长度 (px)</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">应变值</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% if result.strain_values %}
+                                    {% for i in range(result.strain_values|length) %}
+                                    <tr class="{% if i == 0 %}bg-blue-50{% elif i == result.strain_values|length - 1 %}bg-purple-50{% endif %}">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                            {{ i }} {% if i == 0 %}(ED){% elif i == result.strain_values|length - 1 %}(ES){% endif %}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {% if result.myocardium_lengths and i < result.myocardium_lengths|length %}
+                                                {{ "%.2f"|format(result.myocardium_lengths[i]) }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {{ "%.2f"|format(result.strain_values[i]) }}%
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {% if i == 0 %}
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                                    ED帧
+                                                </span>
+                                            {% elif i == result.strain_values|length - 1 %}
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">
+                                                    ES帧
+                                                </span>
+                                            {% else %}
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    中间帧
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">
+                                        暂无应变值数据
+                                    </td>
+                                </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- 应变值图表 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                        <i class="fa fa-line-chart mr-2 text-primary"></i>
+                        应变值变化趋势
+                    </h2>
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <canvas id="strainChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+                
+                <!-- 图像序列展示 -->
+                <div class="mb-8">
+                    <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                        <i class="fa fa-film mr-2 text-primary"></i>
+                        图像序列分析结果
+                    </h2>
+                    
+                    {% if result.result_images %}
+                    <!-- 静态网格展示 -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-8">
+                        {% for image_data in result.result_images %}
+                        <div class="image-grid-item bg-white rounded-lg shadow-md overflow-hidden transition-all-300">
+                            <div class="aspect-square overflow-hidden">
+                                {% if image_data.startswith('data:image') %}
+                                    <img src="{{ image_data }}" alt="Result Image {{ loop.index }}" 
+                                         class="w-full h-full object-cover">
+                                {% else %}
+                                    <img src="data:image/png;base64,{{ image_data }}" alt="Result Image {{ loop.index }}" 
+                                         class="w-full h-full object-cover">
+                                {% endif %}
+                            </div>
+                            <div class="p-2 text-center bg-gray-50">
+                                <p class="text-xs text-gray-600">帧 {{ loop.index0 }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- 动态幻灯片展示 -->
+                    <div class="mt-8">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fa fa-play-circle mr-2 text-primary"></i>
+                            动态播放展示
+                        </h3>
+                        
+                        <!-- 幻灯片容器 -->
+                        <div class="relative bg-white rounded-xl shadow-lg overflow-hidden mx-auto max-w-2xl">
+                            <!-- 主要展示图像 -->
+                            <div class="relative aspect-square overflow-hidden">
+                                <img id="slideshow-image" src="data:image/png;base64,{{ result.result_images[0] }}" 
+                                     alt="动态展示图像" 
+                                     class="w-full h-full object-contain bg-gray-100 transition-opacity duration-500">
+                                
+                                <!-- 帧编号指示器 -->
+                                <div class="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-full text-sm">
+                                    帧 <span id="frame-number">0</span>/{{ result.image_count - 1 }}
+                                </div>
+                                
+                                <!-- 播放控制按钮 -->
+                                <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-4">
+                                    <button id="prev-btn" class="bg-black/50 hover:bg-black/75 text-white p-2 rounded-full transition-all">
+                                        <i class="fa fa-chevron-left"></i>
+                                    </button>
+                                    <button id="play-pause-btn" class="bg-primary hover:bg-primary/90 text-white p-3 rounded-full transition-all">
+                                        <i class="fa fa-play" id="play-icon"></i>
+                                        <i class="fa fa-pause hidden" id="pause-icon"></i>
+                                    </button>
+                                    <button id="next-btn" class="bg-black/50 hover:bg-black/75 text-white p-2 rounded-full transition-all">
+                                        <i class="fa fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 进度条 -->
+                            <div class="h-1.5 bg-gray-200">
+                                <div id="progress-bar" class="h-full bg-primary transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- 控制选项 -->
+                        <div class="mt-4 flex flex-wrap items-center justify-center gap-4">
+                            <div class="flex items-center">
+                                <label for="speed-control" class="mr-2 text-sm text-gray-700">播放速度:</label>
+                                <select id="speed-control" class="border border-gray-300 rounded px-2 py-1 text-sm">
+                                    <option value="1000">慢速 (1秒/帧)</option>
+                                    <option value="500" selected>正常 (0.5秒/帧)</option>
+                                    <option value="200">快速 (0.2秒/帧)</option>
+                                    <option value="100">超快 (0.1秒/帧)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <label for="loop-control" class="mr-2 text-sm text-gray-700">循环播放:</label>
+                                <input type="checkbox" id="loop-control" class="rounded" checked>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fa fa-exclamation-circle text-yellow-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-yellow-700">
+                                    暂无图像结果，请稍后刷新页面或重新上传图像。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                
+                
+                <!-- 操作按钮 -->
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <button onclick="window.location.href='/strain-analysis'" 
+                            class="px-6 py-3 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-upload mr-2"></i>
+                        重新上传图像
+                    </button>
+                    
+                    <button onclick="window.location.href='/'" 
+                            class="px-6 py-3 bg-secondary hover:bg-secondary/90 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-home mr-2"></i>
+                        返回主页
+                    </button>
+                    
+                    <button onclick="downloadResults()" 
+                            class="px-6 py-3 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-download mr-2"></i>
+                        下载结果
+                    </button>
+                    
+                    <button onclick="window.location.href='/patient-info'" 
+                            class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-save mr-2"></i>
+                        保存病人信息
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 简单的脚本 -->
+    <script>
+        // 下载结果功能
+        function downloadResults() {
+            alert('结果下载功能将在后续版本中实现');
+            // 这里可以实现具体的下载逻辑
+        }
+        
+        // 保存病人信息 - 直接跳转到病人信息页面
+        function savePatientInfo() {
+            window.location.href = '/patient-info';
+        }
+        
+        // 页面加载完成后的处理
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('结果页面加载完成');
+            
+            // 初始化幻灯片功能
+            initSlideshow();
+            
+            // 初始化应变值图表
+            initStrainChart();
+        });
+        
+        // 初始化应变值图表
+        function initStrainChart() {
+            // 获取应变值数据
+            const strainValues = {{ result.strain_values|tojson if result.strain_values else [] }};
+            
+            // 如果没有应变值数据，则不显示图表
+            if (!strainValues.length) {
+                return;
+            }
+            
+            // 准备图表数据
+            const labels = Array.from({length: strainValues.length}, (_, i) => i);
+            const data = {
+                labels: labels,
+                datasets: [{
+                    label: '应变值 (%)',
+                    data: strainValues,
+                    borderColor: '#165DFF',
+                    backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4, // 曲线平滑度
+                    pointRadius: 3,
+                    pointBackgroundColor: '#165DFF'
+                }]
+            };
+            
+            // 图表配置
+            const config = {
+                type: 'line',
+                data: data,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '帧编号'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '应变值 (%)'
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            };
+            
+            // 创建图表
+            const ctx = document.getElementById('strainChart').getContext('2d');
+            const strainChart = new Chart(ctx, config);
+            
+            console.log('应变值图表初始化完成');
+        }
+        
+        // 幻灯片功能
+        function initSlideshow() {
+            // 检查是否存在图像结果
+            if (!{{ result.result_images|length }}) {
+                return;
+            }
+            
+            // 获取DOM元素
+            const slideshowImage = document.getElementById('slideshow-image');
+            const frameNumber = document.getElementById('frame-number');
+            const progressBar = document.getElementById('progress-bar');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const playIcon = document.getElementById('play-icon');
+            const pauseIcon = document.getElementById('pause-icon');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const speedControl = document.getElementById('speed-control');
+            const loopControl = document.getElementById('loop-control');
+            const myocardiumLength = document.getElementById('myocardium-length'); // 心肌长度显示元素
+            const strainValue = document.getElementById('strain-value'); // 应变值显示元素
+            
+            // 幻灯片状态变量
+            let currentIndex = 0;
+            let isPlaying = false;
+            let intervalId = null;
+            const imagePaths = {{ result.result_images|tojson }};
+            const totalImages = imagePaths.length;
+            // 获取心肌长度数据
+            const myocardiumLengths = {{ result.myocardium_lengths|tojson if result.myocardium_lengths else [] }};
+            // 获取应变值数据
+            const strainValues = {{ result.strain_values|tojson if result.strain_values else [] }};
+            
+            // 更新显示
+            function updateDisplay() {
+                if (currentIndex >= 0 && currentIndex < totalImages) {
+                    // 确保图像数据是Base64编码的
+                    const imageData = imagePaths[currentIndex];
+                    if (imageData.startsWith('data:image')) {
+                        // 如果已经是完整的Data URL格式
+                        slideshowImage.src = imageData;
+                    } else {
+                        // 否则添加Base64前缀
+                        slideshowImage.src = "data:image/png;base64," + imageData;
+                    }
+                    frameNumber.textContent = (currentIndex + 1) + '/' + totalImages;
+                    const progress = ((currentIndex + 1) / totalImages) * 100;
+                    progressBar.style.width = progress + '%';
+                    
+                    // 更新心肌长度显示
+                    if (myocardiumLengths.length > 0 && currentIndex < myocardiumLengths.length) {
+                        myocardiumLength.textContent = myocardiumLengths[currentIndex].toFixed(2) + ' px';
+                    } else {
+                        myocardiumLength.textContent = '-'; // 数据不可用时显示默认值
+                    }
+                    
+                    // 更新应变值显示 (乘以100%)
+                    if (strainValues.length > 0 && currentIndex < strainValues.length) {
+                        strainValue.textContent = strainValues[currentIndex].toFixed(2) + '%';
+                    } else {
+                        strainValue.textContent = '-'; // 数据不可用时显示默认值
+                    }
+                }
+            }
+            
+            // 播放/暂停切换
+            function togglePlay() {
+                if (isPlaying) {
+                    pauseSlideshow();
+                } else {
+                    playSlideshow();
+                }
+            }
+            
+            // 播放幻灯片
+            function playSlideshow() {
+                if (isPlaying) return;
+                
+                isPlaying = true;
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                
+                const speed = parseInt(speedControl.value);
+                intervalId = setInterval(() => {
+                    if (currentIndex < totalImages - 1) {
+                        currentIndex++;
+                    } else if (loopControl.checked) {
+                        currentIndex = 0;
+                    } else {
+                        pauseSlideshow();
+                        return;
+                    }
+                    updateDisplay();
+                }, speed);
+            }
+            
+            // 暂停幻灯片
+            function pauseSlideshow() {
+                if (!isPlaying) return;
+                
+                isPlaying = false;
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                
+                if (intervalId) {
+                    clearInterval(intervalId);
+                    intervalId = null;
+                }
+            }
+            
+            // 上一帧
+            function prevFrame() {
+                if (currentIndex > 0) {
+                    currentIndex--;
+                } else if (loopControl.checked) {
+                    currentIndex = totalImages - 1;
+                }
+                updateDisplay();
+            }
+            
+            // 下一帧
+            function nextFrame() {
+                if (currentIndex < totalImages - 1) {
+                    currentIndex++;
+                } else if (loopControl.checked) {
+                    currentIndex = 0;
+                }
+                updateDisplay();
+            }
+            
+            // 事件监听器
+            playPauseBtn.addEventListener('click', togglePlay);
+            prevBtn.addEventListener('click', prevFrame);
+            nextBtn.addEventListener('click', nextFrame);
+            
+            speedControl.addEventListener('change', () => {
+                if (isPlaying) {
+                    pauseSlideshow();
+                    playSlideshow();
+                }
+            });
+            
+            // 键盘事件监听
+            document.addEventListener('keydown', function(event) {
+                switch(event.key) {
+                    case 'ArrowLeft':
+                        prevFrame();
+                        break;
+                    case 'ArrowRight':
+                        nextFrame();
+                        break;
+                    case ' ':
+                        togglePlay();
+                        event.preventDefault(); // 防止空格键滚动页面
+                        break;
+                }
+            });
+            
+            // 初始化显示
+            updateDisplay();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超声心动图应变分析系统 - 文件上传</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+    
+    <style>
+        /* 背景动画 */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            animation: gradientShift 15s ease infinite;
+            background-size: 400% 400%;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* 卡片悬停效果 */
+        .upload-card {
+            backdrop-filter: blur(16px);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* 拖拽区域样式 */
+        .drop-zone {
+            border: 2px dashed #cbd5e0;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.dragover {
+            border-color: #165DFF;
+            background-color: rgba(22, 93, 255, 0.05);
+        }
+        
+        /* 文件列表样式 */
+        .file-item {
+            transition: all 0.3s ease;
+        }
+        
+        .file-item:hover {
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8">
+        <div class="upload-card mx-auto max-w-2xl bg-white/90 rounded-2xl shadow-xl overflow-hidden">
+            <!-- 上传卡片头部 -->
+            <div class="bg-primary p-6 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-full mb-4">
+                    <i class="fa fa-heartbeat text-white text-3xl"></i>
+                </div>
+                <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white text-shadow">超声心动图应变分析系统</h2>
+                <p class="text-white/80 mt-2">请上传您的医学影像文件进行分析</p>
+            </div>
+            
+            <!-- 上传区域 -->
+            <div class="p-8">
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    <div class="mb-4">
+                      {% for message in messages %}
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                          <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+                
+                <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data" class="space-y-6">
+                    <!-- 文件拖拽区域 -->
+                    <div class="drop-zone p-8 text-center cursor-pointer" id="dropZone">
+                        <div class="flex flex-col items-center justify-center">
+                            <i class="fa fa-cloud-upload text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-lg font-medium text-gray-700 mb-1">拖拽文件到此处</p>
+                            <p class="text-gray-500 mb-4">或</p>
+                            <button type="button" class="bg-primary hover:bg-primary/90 text-white font-medium py-2 px-6 rounded-lg transition-all duration-300">
+                                <i class="fa fa-folder-open mr-2"></i>选择文件
+                            </button>
+                            <p class="text-sm text-gray-500 mt-3">支持 JPG, PNG 格式 (最多10张，每张最大 10MB)</p>
+                        </div>
+                        <input type="file" name="files" id="fileInput" class="hidden" accept=".jpg,.jpeg,.png" multiple>
+                    </div>
+                    
+                    <!-- 文件列表 -->
+                    <div id="fileList" class="hidden">
+                        <h3 class="text-lg font-medium text-gray-800 mb-3">已选择文件</h3>
+                        <div class="border border-gray-200 rounded-lg divide-y divide-gray-200" id="fileListContainer">
+                            <!-- 文件项将在这里动态添加 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 提交按钮 -->
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" onclick="window.location.href='/'" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                            返回主页
+                        </button>
+                        <button type="submit" id="submitBtn" disabled class="px-6 py-2 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center group">
+                            <span>开始分析</span>
+                            <i class="fa fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 脚本 -->
+    <script>
+        // 获取DOM元素
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const fileListContainer = document.getElementById('fileListContainer');
+        const submitBtn = document.getElementById('submitBtn');
+        const uploadForm = document.getElementById('uploadForm');
+        
+        // 点击拖拽区域触发文件选择
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // 文件选择事件
+        fileInput.addEventListener('change', handleFiles);
+        
+        // 拖拽事件处理
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dropZone.classList.add('dragover');
+        }
+        
+        function unhighlight() {
+            dropZone.classList.remove('dragover');
+        }
+        
+        // 处理拖拽放置的文件
+        dropZone.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles({target: {files}});
+        }
+        
+        // 处理文件选择
+        function handleFiles(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                // 检查文件数量是否超过10张
+                if (files.length > 10) {
+                    alert('最多只能选择10张图片，请重新选择。');
+                    // 清空文件选择
+                    fileInput.value = '';
+                    return;
+                }
+                
+                // 检查每个文件的大小
+                let validFiles = [];
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    // 检查文件大小 (10MB = 10 * 1024 * 1024 bytes)
+                    if (file.size > 10 * 1024 * 1024) {
+                        alert(`文件 "${file.name}" 超过10MB大小限制，请选择更小的文件。`);
+                        // 清空文件选择
+                        fileInput.value = '';
+                        return;
+                    }
+                    validFiles.push(file);
+                }
+                
+                // 显示文件列表
+                fileList.classList.remove('hidden');
+                fileListContainer.innerHTML = '';
+                
+                // 添加文件到列表
+                validFiles.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item p-3 flex items-center justify-between';
+                    fileItem.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fa fa-file-image-o text-primary text-xl mr-3"></i>
+                            <div>
+                                <p class="font-medium text-gray-800">${file.name}</p>
+                                <p class="text-sm text-gray-500">${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="removeFile(this, ${index})" class="text-red-500 hover:text-red-700">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    `;
+                    fileListContainer.appendChild(fileItem);
+                });
+                
+                // 启用提交按钮
+                submitBtn.disabled = false;
+            }
+        }
+        
+        // 移除文件
+        function removeFile(button, index) {
+            const fileItem = button.closest('.file-item');
+            fileItem.remove();
+            
+            // 如果没有文件了，隐藏文件列表并禁用提交按钮
+            if (fileListContainer.children.length === 0) {
+                fileList.classList.add('hidden');
+                submitBtn.disabled = true;
+                // 清空文件输入框
+                fileInput.value = '';
+            }
+        }
+        
+        // 处理表单提交
+        uploadForm.addEventListener('submit', function(e) {
+            // 不再阻止默认表单提交，让表单正常提交以确保重定向工作
+            // 只在提交时显示加载状态
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 正在上传...';
+        });
+    </script>
+</body>
+</html>

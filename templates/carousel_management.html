@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轮播图管理 - ECHO STGNet</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/carousel.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            background-color: #343a40;
+            color: white;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+        }
+        .sidebar .nav-link {
+            border-radius: 0.375rem;
+            margin-bottom: 0.25rem;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #495057;
+        }
+        .sidebar .nav-link.active {
+            background-color: #495057;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+        @media (max-width: 767.98px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .sidebar .nav {
+                flex-direction: row;
+                flex-wrap: wrap;
+            }
+            .sidebar .nav-item {
+                margin-right: 10px;
+            }
+        }
+        .page-header {
+            background: linear-gradient(135deg, #6c757d, #495057);
+            color: white;
+            padding: 20px;
+            border-radius: 0.5rem;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .carousel-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .carousel-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .form-section {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        footer {
+            margin-top: 30px;
+            padding: 20px 0;
+            text-align: center;
+            color: #6c757d;
+            border-top: 1px solid #dee2e6;
+        }
+        .btn-toggle-active {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-toggle-inactive {
+            background-color: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar col-md-3 col-lg-2 d-md-block">
+        <div class="p-4">
+            <h4 class="text-center mb-4"><i class="fas fa-heartbeat me-2"></i>ECHO STGNet</h4>
+            <hr class="my-4">
+            <ul class="nav flex-column">
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" href="{{ url_for('index') }}">
+                        <i class="fas fa-home me-2"></i> 主页
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" href="{{ url_for('profile') }}">
+                        <i class="fas fa-user me-2"></i> 个人资料
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" href="{{ url_for('user_management') }}">
+                        <i class="fas fa-users-cog me-2"></i> 用户管理
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link active bg-secondary" href="{{ url_for('carousel_management') }}">
+                        <i class="fas fa-images me-2"></i> 轮播图管理
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" href="{{ url_for('strain_analysis') }}">
+                        <i class="fas fa-chart-line me-2"></i> 应变分析
+                    </a>
+                </li>
+                <li class="nav-item mt-4 mb-2">
+                    <a class="nav-link text-white" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-2"></i> 登出
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content container-fluid">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+                <div class="mb-3 mb-md-0">
+                    <h2 class="mb-0"><i class="fas fa-images me-2"></i> 轮播图管理</h2>
+                    <p class="mb-0 opacity-75">管理系统首页的轮播图内容</p>
+                </div>
+                <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#addCarouselModal">
+                    <i class="fas fa-plus me-2"></i> 添加轮播图
+                </button>
+            </div>
+        </div>
+        
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Carousel Items List -->
+        <div class="card carousel-card">
+            <div class="card-header bg-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i> 轮播图列表</h5>
+                    <span class="badge bg-secondary">{{ carousel_items|length }} 个项目</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if carousel_items %}
+                <div class="row">
+                    {% for item in carousel_items %}
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card">
+                            <div class="carousel-preview" style="background-image: url('{{ item.image_url or '/static/images/carousel-default.jpg' }}'); height: 250px;"></div>
+                            <div class="card-body">
+                                <h5 class="card-title">{{ item.title or '未命名轮播图' }}</h5>
+                                <p class="card-text">{{ (item.description or '')[:100] }}{% if (item.description or '')|length > 100 %}...{% endif %}</p>
+                                <p class="text-muted small">
+                                    <i class="fas fa-link me-1"></i> 
+                                    {% if item.link_url %}
+                                        {{ item.link_url[:30] }}{% if item.link_url|length > 30 %}...{% endif %}
+                                    {% else %}
+                                        无链接
+                                    {% endif %}
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="badge {% if item.is_active %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if item.is_active %}已启用{% else %}已禁用{% endif %}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-primary" 
+                                                onclick="editCarouselItem({{ item.id }})"
+                                                data-bs-toggle="modal" 
+                                                data-bs-target="#editCarouselModal">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <form action="{{ url_for('delete_carousel_item', item_id=item.id) }}" method="POST" class="d-inline"
+                                              onsubmit="return confirm('确定要删除这个轮播图项吗？')">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                        <form action="{{ url_for('toggle_carousel_item_status', item_id=item.id) }}" method="POST" class="d-inline">
+                                            <button type="submit" class="btn btn-sm {% if item.is_active %}btn-toggle-inactive{% else %}btn-toggle-active{% endif %}">
+                                                {% if item.is_active %}<i class="fas fa-eye-slash"></i>{% else %}<i class="fas fa-eye"></i>{% endif %}
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-images fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">暂无轮播图数据</h5>
+                    <p class="text-muted">点击"添加轮播图"按钮创建第一个轮播图项</p>
+                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCarouselModal">
+                        <i class="fas fa-plus me-2"></i> 添加轮播图
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Add Carousel Modal -->
+        <div class="modal fade" id="addCarouselModal" tabindex="-1" aria-labelledby="addCarouselModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form action="{{ url_for('add_carousel_item') }}" method="POST" enctype="multipart/form-data">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="addCarouselModalLabel">添加轮播图</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="image_url" class="form-label">图片URL</label>
+                                <input type="text" class="form-control" id="image_url" name="image_url" placeholder="例如: /static/images/carousel1.jpg">
+                                <div class="form-text">或者上传图片文件：</div>
+                                <input type="file" class="form-control mt-1" id="image_file" name="image_file" accept="image/*" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="link_url" class="form-label">链接URL</label>
+                                <input type="text" class="form-control" id="link_url" name="link_url" placeholder="例如: #">
+                            </div>
+                            <div class="mb-3">
+                                <label for="sort_order" class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="sort_order" name="sort_order" value="0" min="0">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">添加轮播图</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Edit Carousel Modal -->
+        <div class="modal fade" id="editCarouselModal" tabindex="-1" aria-labelledby="editCarouselModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <form id="editCarouselForm" method="POST" enctype="multipart/form-data">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="editCarouselModalLabel">编辑轮播图</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <input type="hidden" id="edit_item_id" name="item_id">
+                            <div class="mb-3">
+                                <label for="edit_image_url" class="form-label">图片URL</label>
+                                <input type="text" class="form-control" id="edit_image_url" name="image_url" placeholder="例如: /static/images/carousel1.jpg">
+                                <div class="form-text">或者上传新图片文件：</div>
+                                <input type="file" class="form-control mt-1" id="edit_image_file" name="image_file" accept="image/*">
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_link_url" class="form-label">链接URL</label>
+                                <input type="text" class="form-control" id="edit_link_url" name="link_url" placeholder="例如: #">
+                            </div>
+                            <div class="mb-3">
+                                <label for="edit_sort_order" class="form-label">排序顺序</label>
+                                <input type="number" class="form-control" id="edit_sort_order" name="sort_order" value="0" min="0">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">保存更改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer>
+            <p class="mb-0">&copy; 2023 ECHO STGNet 轮播图管理系统</p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 编辑轮播图项
+        function editCarouselItem(id) {
+            // 这里应该通过AJAX获取轮播图项的详细信息并填充到表单中
+            // 为了简化，我们使用模拟数据
+            fetch('/api/carousel-item/' + id)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('edit_item_id').value = data.id;
+                    document.getElementById('edit_title').value = data.title;
+                    document.getElementById('edit_description').value = data.description;
+                    document.getElementById('edit_image_url').value = data.image_url || '';
+                    document.getElementById('edit_link_url').value = data.link_url || '';
+                    document.getElementById('edit_sort_order').value = data.sort_order || 0;
+                    
+                    // 更新表单action
+                    document.getElementById('editCarouselForm').action = '/update-carousel-item/' + id;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('获取轮播图信息失败');
+                });
+        }
+    </script>
+</body>
+</html>

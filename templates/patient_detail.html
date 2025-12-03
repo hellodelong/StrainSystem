@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>病人详情 - {{ patient_basic_info.patient_name }}</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        info: '#86909C'
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <i class="fa fa-cube text-primary text-2xl"></i>
+                        <span class="font-bold text-xl text-gray-800">超声心动图应变分析系统</span>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- 导航链接 -->
+                    <div class="hidden md:flex items-center space-x-1">
+                        <a href="/" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">首页</a>
+                        <a href="/strain-analysis" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">心脏应变分析</a>
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">项目</a>
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">团队</a>
+                        <a href="#" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">文档</a>
+                    </div>
+                     <!-- 用户信息 -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 focus:outline-none">
+                            <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                <i class="fa fa-user text-primary"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700 group-hover:text-primary transition-colors">
+                                {{ session.username }}
+                            </span>
+                            <i class="fa fa-angle-down text-gray-500 group-hover:text-primary transition-colors"></i>
+                        </button>
+                        
+                        <!-- 下拉菜单 -->
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-user-circle mr-2"></i>个人资料
+                            </a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-cog mr-2"></i>系统设置
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-sign-out mr-2"></i>退出登录
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- 退出登录按钮 -->
+                    <a href="/logout" class="flex items-center space-x-1 text-gray-600 hover:text-danger transition-colors">
+                        <i class="fa fa-sign-out"></i>
+                        <span class="text-sm">退出</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 主要内容区域 -->
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fadeIn">
+        <div class="mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">病人详情</h1>
+                    <p class="text-gray-600">查看和管理病人 {{ patient_basic_info.patient_name }} 的详细信息</p>
+                </div>
+                <a href="/" class="inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                    <i class="fa fa-arrow-left mr-2"></i>返回主页
+                </a>
+            </div>
+        </div>
+        
+        <!-- 病人基本信息卡片 -->
+        <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-gray-800">基本信息</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">病人ID</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.patient_id }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">姓名</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.patient_name }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">性别</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.gender }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">年龄</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.age }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">手机号</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.phone }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">最后检查日期</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.date }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">指标值</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.indicator_value or '-' }}</p>
+                </div>
+                
+                <div class="border rounded-lg p-4">
+                    <p class="text-sm text-gray-500 mb-1">医生ID</p>
+                    <p class="font-medium text-gray-900">{{ patient_basic_info.doctor_id }}</p>
+                </div>
+            </div>
+            
+            {% if patient_basic_info.description %}
+            <div class="mt-4">
+                <p class="text-sm text-gray-500 mb-1">详细描述</p>
+                <p class="font-medium text-gray-900">{{ patient_basic_info.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- 病人历史记录 -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-semibold text-gray-800">历史检查记录</h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">检查日期</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标值</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">医生ID</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">描述</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% if patient_records %}
+                            {% for record in patient_records %}
+                            <tr>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ record.date }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ record.indicator_value or '-' }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ record.doctor_id }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-500">{{ record.description or '-' }}</td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">暂无检查记录</td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-sm text-gray-500">© 2024 超声心动图应变分析系统. 保留所有权利。</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-github text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-twitter text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-linkedin text-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

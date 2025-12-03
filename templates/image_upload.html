@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>超声心动图应变分析系统 - 影像信息填写</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+        }
+    </style>
+    
+    <style>
+        /* 背景动画 */
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            animation: gradientShift 15s ease infinite;
+            background-size: 400% 400%;
+        }
+        
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* 表单卡片样式 */
+        .form-card {
+            backdrop-filter: blur(16px);
+            transition: all 0.3s ease;
+        }
+        
+        .form-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        /* 表单控件样式 */
+        .form-input:focus {
+            border-color: #165DFF;
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+        }
+        
+        .form-select:focus {
+            border-color: #165DFF;
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.1);
+        }
+        
+        /* 文件拖拽区域样式 */
+        .drag-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 0.5rem;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            background-color: #f8fafc;
+        }
+        
+        .drag-area.active {
+            border-color: #165DFF;
+            background-color: #dbeafe;
+        }
+        
+        /* 文件列表样式 */
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            background-color: #f1f5f9;
+            border-radius: 0.375rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .file-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .remove-file {
+            color: #ef4444;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .remove-file:hover {
+            color: #dc2626;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8">
+        <div class="form-card mx-auto max-w-2xl bg-white/90 rounded-2xl shadow-xl overflow-hidden">
+            <!-- 表单卡片头部 -->
+            <div class="bg-primary p-6 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-full mb-4">
+                    <i class="fa fa-image text-white text-3xl"></i>
+                </div>
+                <h2 class="text-[clamp(1.5rem,3vw,2rem)] font-bold text-white text-shadow">影像信息填写</h2>
+                <p class="text-white/80 mt-2">请填写以下影像相关信息</p>
+            </div>
+            
+            <!-- 表单区域 -->
+            <div class="p-8">
+                {% with messages = get_flashed_messages() %}
+                  {% if messages %}
+                    <div class="mb-4">
+                      {% for message in messages %}
+                        {% if '成功' in message %}
+                        <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative" role="alert">
+                          <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                        {% else %}
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
+                          <span class="block sm:inline">{{ message }}</span>
+                        </div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                {% endwith %}
+                
+                <form id="imageUploadForm" action="/save-image-info" method="POST" class="space-y-6" enctype="multipart/form-data">
+                    <!-- 患者编号 -->
+                    <div>
+                        <label for="patient_id" class="block text-sm font-medium text-gray-700 mb-1">患者编号 *</label>
+                        <input type="text" id="patient_id" name="patient_id" required
+                               class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    </div>
+                    
+                    <!-- 所属科室 -->
+                    <div>
+                        <label for="dep" class="block text-sm font-medium text-gray-700 mb-1">所属科室</label>
+                        <input type="text" id="dep" name="dep"
+                               class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                               placeholder="请输入科室名称">
+                    </div>
+                    
+                    <!-- 所属医院 -->
+                    <div>
+                        <label for="hospital" class="block text-sm font-medium text-gray-700 mb-1">所属医院</label>
+                        <input type="text" id="hospital" name="hospital"
+                               class="form-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50"
+                               placeholder="请输入医院名称">
+                    </div>
+                    
+                    <!-- 文件上传 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">影像文件 *</label>
+                        <div id="dragArea" class="drag-area">
+                            <i class="fa fa-cloud-upload text-3xl text-gray-400 mb-3"></i>
+                            <p class="text-gray-600 mb-2">拖拽文件到此处或点击选择文件</p>
+                            <input type="file" name="image_files" id="image_files" 
+                                   class="hidden" accept=".jpg,.jpeg,.png,.dcm" multiple required>
+                            <button type="button" id="selectFileBtn" 
+                                    class="bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-lg transition-all duration-300">
+                                <i class="fa fa-folder-open mr-2"></i>选择文件
+                            </button>
+                            <p class="text-xs text-gray-500 mt-2">支持 JPG, PNG, DICOM 格式，最多可选择10个文件</p>
+                        </div>
+                        
+                        <!-- 文件列表 -->
+                        <div id="fileList" class="mt-4 hidden">
+                            <h3 class="text-sm font-medium text-gray-700 mb-2">已选择的文件:</h3>
+                            <div id="fileItems" class="space-y-2"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 提交按钮 -->
+                    <div class="flex justify-end space-x-3 pt-4">
+                        <button type="button" onclick="window.location.href='/'" 
+                                class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                            返回主页
+                        </button>
+                        <button type="submit" id="submitBtn" 
+                                class="px-6 py-2 bg-primary hover:bg-primary/90 text-white font-medium rounded-lg transition-all duration-300 flex items-center justify-center group">
+                            <span>保存并上传</span>
+                            <i class="fa fa-arrow-right ml-2 transform group-hover:translate-x-1 transition-transform"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 脚本 -->
+    <script>
+        // 获取DOM元素
+        const dragArea = document.getElementById('dragArea');
+        const selectFileBtn = document.getElementById('selectFileBtn');
+        const imageFilesInput = document.getElementById('image_files');
+        const fileList = document.getElementById('fileList');
+        const fileItems = document.getElementById('fileItems');
+        const imageUploadForm = document.getElementById('imageUploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        
+        // 拖拽事件处理
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dragArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dragArea.addEventListener(eventName, highlight, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dragArea.addEventListener(eventName, unhighlight, false);
+        });
+        
+        function highlight() {
+            dragArea.classList.add('active');
+        }
+        
+        function unhighlight() {
+            dragArea.classList.remove('active');
+        }
+        
+        // 处理文件拖拽放置
+        dragArea.addEventListener('drop', handleDrop, false);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+        
+        // 点击选择文件按钮触发文件选择
+        selectFileBtn.addEventListener('click', () => {
+            imageFilesInput.click();
+        });
+        
+        // 文件选择事件
+        imageFilesInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+        
+        // 处理文件选择
+        function handleFiles(files) {
+            // 转换为数组以便操作
+            const filesArray = Array.from(files);
+            
+            // 限制最多10个文件
+            if (filesArray.length > 10) {
+                alert('最多只能选择10个文件');
+                return;
+            }
+            
+            // 清空之前的文件列表
+            fileItems.innerHTML = '';
+            
+            // 显示文件列表
+            if (filesArray.length > 0) {
+                fileList.classList.remove('hidden');
+                
+                // 添加每个文件到列表
+                filesArray.forEach((file, index) => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <span class="text-sm text-gray-700 truncate">${file.name}</span>
+                        <span class="text-xs text-gray-500 ml-2">(${formatFileSize(file.size)})</span>
+                        <i class="fa fa-times remove-file ml-2" data-index="${index}"></i>
+                    `;
+                    fileItems.appendChild(fileItem);
+                });
+                
+                // 更新文件输入框的值
+                const dataTransfer = new DataTransfer();
+                filesArray.forEach(file => dataTransfer.items.add(file));
+                imageFilesInput.files = dataTransfer.files;
+            } else {
+                fileList.classList.add('hidden');
+            }
+            
+            // 绑定删除文件事件
+            document.querySelectorAll('.remove-file').forEach(button => {
+                button.addEventListener('click', function() {
+                    const index = parseInt(this.getAttribute('data-index'));
+                    removeFile(index);
+                });
+            });
+        }
+        
+        // 删除文件
+        function removeFile(index) {
+            // 获取当前文件列表
+            const files = Array.from(imageFilesInput.files);
+            
+            // 移除指定索引的文件
+            files.splice(index, 1);
+            
+            // 更新文件输入框的值
+            const dataTransfer = new DataTransfer();
+            files.forEach(file => dataTransfer.items.add(file));
+            imageFilesInput.files = dataTransfer.files;
+            
+            // 重新渲染文件列表
+            handleFiles(imageFilesInput.files);
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 处理表单提交
+        imageUploadForm.addEventListener('submit', function(e) {
+            // 检查必填字段
+            const patientId = document.getElementById('patient_id').value.trim();
+            const imageFiles = imageFilesInput.files;
+            
+            if (!patientId) {
+                alert('请输入患者编号');
+                e.preventDefault();
+                return;
+            }
+            
+            if (imageFiles.length === 0) {
+                alert('请选择影像文件');
+                e.preventDefault();
+                return;
+            }
+            
+            // 显示加载状态
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> 正在保存...';
+        });
+        
+        // 处理表单提交后的响应
+        window.addEventListener('load', function() {
+            // 检查是否有闪现消息（包括成功和错误消息）
+            const flashMessages = document.querySelectorAll('[role="alert"]');
+            if (flashMessages.length > 0) {
+                // 滚动到消息位置以便用户看到
+                flashMessages[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    </script>
+</body>
+</html>

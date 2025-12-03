@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>影像管理 - 超声心动图应变分析系统</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .image-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-heartbeat text-primary text-2xl mr-2"></i>
+                        <span class="text-xl font-bold text-gray-800">超声心动图应变分析系统</span>
+                    </div>
+                    <div class="hidden md:ml-6 md:flex md:space-x-8">
+                        <a href="/" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            <i class="fas fa-home mr-2"></i> 首页
+                        </a>
+                        <a href="/strain-analysis" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            <i class="fas fa-chart-line mr-2"></i> 心脏应变分析
+                        </a>
+                        <a href="/image-upload" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            <i class="fas fa-upload mr-2"></i> 影像上传
+                        </a>
+                        <a href="/image-management" class="border-primary text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            <i class="fas fa-images mr-2"></i> 影像管理
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <div class="ml-3 relative">
+                        <div class="flex items-center space-x-4">
+                            {% if user.avatar %}
+                                <img class="h-8 w-8 rounded-full" src="data:image/png;base64,{{ user.avatar }}" alt="{{ user.name }}">
+                            {% else %}
+                                <div class="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-white">
+                                    {{ user.name[0] }}
+                                </div>
+                            {% endif %}
+                            <div class="text-sm">
+                                <div class="font-medium text-gray-700">{{ user.name }}</div>
+                                <div class="text-xs text-gray-500">{{ user.role == 'admin' and '管理员' or '用户' }}</div>
+                            </div>
+                            <a href="/logout" class="text-sm text-gray-500 hover:text-gray-700">
+                                <i class="fas fa-sign-out-alt"></i> 登出
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">影像管理</h1>
+            <p class="mt-1 text-sm text-gray-500">查看和管理您上传的影像文件</p>
+        </div>
+
+        <!-- 闪现消息 -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="mb-4 rounded-lg p-4 {% if '成功' in message %}bg-green-100 border-green-400 text-green-700{% else %}bg-red-100 border-red-400 text-red-700{% endif %} border" role="alert">
+                        <p>{{ message }}</p>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- 影像列表 -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            {% if images %}
+                <!-- 按患者分组显示影像 -->
+                {% set grouped_images = {} %}
+                {% for image in images %}
+                    {% if image.patient_id not in grouped_images %}
+                        {% set _ = grouped_images.__setitem__(image.patient_id, [image]) %}
+                    {% else %}
+                        {% set _ = grouped_images[image.patient_id].append(image) %}
+                    {% endif %}
+                {% endfor %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for patient_id, patient_images in grouped_images.items() %}
+                    <div class="image-card bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden transition-all duration-200">
+                        <div class="p-4 border-b border-gray-200">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="text-lg font-medium text-gray-900">患者编号: {{ patient_id }}</h3>
+                                    <p class="text-sm text-gray-500 mt-1">上传时间: {{ patient_images[0].insert_time }}</p>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                        {{ patient_images|length }} 张图片
+                                    </span>
+                                    <!-- 仅管理员可见的删除按钮 -->
+                                    {% if user.role == 'admin' %}
+                                    <form action="/delete-patient/{{ patient_id }}" method="POST" onsubmit="return confirm('确定要删除患者 {{ patient_id }} 的所有影像吗？此操作不可恢复。')">
+                                        <button type="submit" class="inline-flex items-center px-2 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none">
+                                            <i class="fas fa-trash mr-1"></i> 删除
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="p-4">
+                            <a href="/analyze-patient/{{ patient_id }}" class="block aspect-w-16 aspect-h-9 bg-gray-100 rounded-md overflow-hidden">
+                                {% if patient_images[0].image_path %}
+                                    <img src="{{ patient_images[0].image_path }}" alt="影像文件" class="w-full h-48 object-contain">
+                                {% else %}
+                                    <div class="w-full h-48 flex items-center justify-center text-gray-400">
+                                        <i class="fas fa-file-image text-4xl"></i>
+                                    </div>
+                                {% endif %}
+                            </a>
+                            <div class="mt-4 space-y-2">
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">科室:</span>
+                                    <span class="text-gray-900">{{ patient_images[0].dep or '未填写' }}</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">医院:</span>
+                                    <span class="text-gray-900">{{ patient_images[0].hospital or '未填写' }}</span>
+                                </div>
+                                <div class="flex justify-between text-sm">
+                                    <span class="text-gray-500">状态:</span>
+                                    <span class="text-gray-900">{{ patient_images[0].status }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-12">
+                    <i class="fas fa-images text-4xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-900 mb-1">暂无影像文件</h3>
+                    <p class="text-gray-500">您还没有上传任何影像文件</p>
+                    <a href="/image-upload" class="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-secondary focus:outline-none">
+                        <i class="fas fa-upload mr-2"></i> 上传影像
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-sm text-gray-500">© 2024 超声心动图应变分析系统. 保留所有权利。</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-github text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-twitter text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-linkedin text-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

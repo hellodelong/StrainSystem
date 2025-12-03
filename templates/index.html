@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主页 - 超声心动图应变分析系统</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 引入自定义轮播图样式 -->
+    <link href="/static/css/carousel-custom.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        success: '#00B42A',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        info: '#86909C'
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* 页面缩放120% */
+        .page-zoom {
+            zoom: 1.2;
+        }
+        
+        /* 替代zoom属性的transform方案 */
+        .page-scale {
+            transform: scale(1.2);
+            transform-origin: 0 0;
+        }
+        
+        /* 调整容器宽度以适应缩放 */
+        .scaled-container {
+            width: calc(100% / 1.2);
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen page-zoom">
+    <!-- 顶部导航栏 -->
+    <nav class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center space-x-2">
+                        <i class="fa fa-cube text-primary text-2xl"></i>
+                        <span class="font-bold text-xl text-gray-800">超声心动图应变分析系统</span>
+                    </a>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- 导航链接 -->
+                    <div class="hidden md:flex items-center space-x-1">
+                        <a href="/" class="px-3 py-2 rounded-md text-sm font-medium text-white bg-primary">首页</a>
+                        <a href="/strain-analysis" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">心脏应变分析</a>
+                        <a href="/image-upload" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">影像上传</a>
+                        <a href="/image-management" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">影像管理</a>
+                        {% if user and user.role == 'admin' %}
+                        <a href="/user-management" class="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-white hover:bg-gray-700">用户管理</a>
+                        {% endif %}
+                    </div>
+                     <!-- 用户信息 -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 focus:outline-none">
+                            <div class="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                <i class="fa fa-user text-primary"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700 group-hover:text-primary transition-colors">
+                                {{ name }}
+                            </span>
+                            <i class="fa fa-angle-down text-gray-500 group-hover:text-primary transition-colors"></i>
+                        </button>
+                        
+                        <!-- 下拉菜单 -->
+                        <div class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                            <a href="/profile" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-user-circle mr-2"></i>个人资料
+                            </a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-cog mr-2"></i>系统设置
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <a href="/logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fa fa-sign-out mr-2"></i>退出登录
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- 退出登录按钮 -->
+                    <a href="/logout" class="flex items-center space-x-1 text-gray-600 hover:text-danger transition-colors">
+                        <i class="fa fa-sign-out"></i>
+                        <span class="text-sm">退出</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 主要内容区域 -->
+    <main class="scaled-container container mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fadeIn">
+        <div class="mb-8">
+            <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-gray-800 mb-2">欢迎回来，{{ name }}！</h1>
+            <p class="text-gray-600">这是您的超声心动图应变分析系统主页。</p>
+        </div>
+        
+        <!-- 轮播图 -->
+        {% if carousel_items %}
+        <div class="mb-8 rounded-xl overflow-hidden shadow-lg">
+            <div id="carousel" class="relative w-full">
+                <!-- 轮播图容器 -->
+                <div class="carousel-container relative overflow-hidden rounded-xl">
+                    <!-- 轮播图项 -->
+                    <div class="carousel-wrapper flex transition-transform duration-500 ease-in-out">
+                        {% for item in carousel_items %}
+                        <div class="carousel-slide w-full flex-shrink-0">
+                            <div class="relative">
+                                {% if item.image_url %}
+                                <img src="{{ item.image_url }}" alt="{{ item.title }}" class="w-full h-full object-cover">
+                                {% else %}
+                                <div class="bg-gradient-to-r from-blue-500 to-purple-600 h-full flex items-center">
+                                    <div class="container mx-auto px-6 text-white">
+                                        <h2 class="text-2xl md:text-4xl font-bold mb-3">{{ item.title }}</h2>
+                                        <p class="text-lg md:text-xl mb-5">{{ item.description }}</p>
+                                        {% if item.link_url %}
+                                        <a href="{{ item.link_url }}" class="inline-block bg-white text-blue-600 px-6 py-3 rounded-full font-medium hover:bg-gray-100 transition-colors">
+                                            了解更多
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <!-- 轮播图指示器 -->
+                <div class="carousel-indicators absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
+                    {% for item in carousel_items %}
+                    <button class="indicator w-3 h-3 rounded-full bg-white bg-opacity-50 hover:bg-opacity-100 transition-all" 
+                            data-slide="{{ loop.index0 }}"></button>
+                    {% endfor %}
+                </div>
+                
+                <!-- 轮播图控制按钮 -->
+                <button class="carousel-control prev absolute left-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-30 hover:bg-opacity-50 text-white p-2 rounded-full transition-all">
+                    <i class="fa fa-chevron-left"></i>
+                </button>
+                <button class="carousel-control next absolute right-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-30 hover:bg-opacity-50 text-white p-2 rounded-full transition-all">
+                    <i class="fa fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- 状态卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 状态卡片1 -->
+            <div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-gray-500 font-medium">今日访问</h3>
+                    <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        +12%
+                    </span>
+                </div>
+                <div class="flex items-end justify-between">
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900">1,287</p>
+                        <p class="text-sm text-gray-500">较昨日增加145人</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600">
+                        <i class="fa fa-eye text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 状态卡片2 -->
+            <div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-gray-500 font-medium">总用户数</h3>
+                    <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        +8%
+                    </span>
+                </div>
+                <div class="flex items-end justify-between">
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900">8,642</p>
+                        <p class="text-sm text-gray-500">本周新增258人</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center text-green-600">
+                        <i class="fa fa-users text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 状态卡片3 -->
+            <div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-gray-500 font-medium">平均停留时间</h3>
+                    <span class="bg-purple-100 text-purple-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        +5%
+                    </span>
+                </div>
+                <div class="flex items-end justify-between">
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900">5m 32s</p>
+                        <p class="text-sm text-gray-500">较上周增加15秒</p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600">
+                        <i class="fa fa-clock-o text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 状态卡片4 -->
+            <div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-gray-500 font-medium">系统状态</h3>
+                    <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        正常
+                    </span>
+                </div>
+                <div class="flex items-end justify-between">
+                    <div>
+                        <p class="text-3xl font-bold text-gray-900">100%</p>
+                        <p class="text-sm text-gray-500">所有服务运行正常</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center text-green-600">
+                        <i class="fa fa-check-circle text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 内容区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧主要内容 -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">最近活动</h2>
+                        <button class="text-primary hover:text-secondary text-sm font-medium">
+                            查看全部
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- 活动项1 -->
+                        <div class="flex items-start space-x-4 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 flex-shrink-0">
+                                <i class="fa fa-file-text-o"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-800">新建项目</h4>
+                                <p class="text-sm text-gray-500">您创建了一个新的项目 "Flask Dashboard"</p>
+                                <p class="text-xs text-gray-400 mt-1">2小时前</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 活动项2 -->
+                        <div class="flex items-start space-x-4 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 flex-shrink-0">
+                                <i class="fa fa-user-plus"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-800">用户注册</h4>
+                                <p class="text-sm text-gray-500">新用户 "张三" 完成了注册</p>
+                                <p class="text-xs text-gray-400 mt-1">5小时前</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 活动项3 -->
+                        <div class="flex items-start space-x-4 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                            <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 flex-shrink-0">
+                                <i class="fa fa-comment"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-800">新消息</h4>
+                                <p class="text-sm text-gray-500">您收到了3条未读消息</p>
+                                <p class="text-xs text-gray-400 mt-1">昨天</p>
+                            </div>
+                        </div>
+                        
+                        <!-- 活动项4 -->
+                        <div class="flex items-start space-x-4 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+                            <div class="w-10 h-10 rounded-full bg-yellow-100 flex items-center justify-center text-yellow-600 flex-shrink-0">
+                                <i class="fa fa-bell"></i>
+                            </div>
+                            <div class="flex-1">
+                                <h4 class="font-medium text-gray-800">系统提醒</h4>
+                                <p class="text-sm text-gray-500">系统将在明天凌晨2点进行维护</p>
+                                <p class="text-xs text-gray-400 mt-1">2天前</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 共享病人信息 -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-semibold text-gray-800">共享病人信息</h2>
+                        <button class="text-primary hover:text-secondary text-sm font-medium">
+                            查看全部
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">病人ID</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">性别</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">年龄</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">指标值</th>
+                                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日期</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                {% if patients %}
+                                    {% for patient in patients %}
+                                    <tr class="hover:bg-gray-50 cursor-pointer" onclick="window.location.href='/patient-detail/{{ patient.patient_id }}'">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.patient_id }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ patient.patient_name }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.gender }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.age }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.indicator_value or '-' }}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ patient.date }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6" class="px-6 py-4 text-center text-sm text-gray-500">暂无病人信息</td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧边栏 -->
+            <div class="lg:col-span-1">
+                <!-- 快速操作 -->
+                <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <h2 class="text-lg font-semibold text-gray-800 mb-4">快速操作</h2>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button class="flex flex-col items-center justify-center p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
+                            <i class="fa fa-plus-circle text-blue-600 text-xl mb-2"></i>
+                            <span class="text-sm font-medium text-blue-800">新建</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors" onclick="window.location.href='/image-upload'">
+                            <i class="fa fa-upload text-green-600 text-xl mb-2"></i>
+                            <span class="text-sm font-medium text-green-800">上传</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors" onclick="window.location.href='/image-management'">
+                            <i class="fa fa-images text-purple-600 text-xl mb-2"></i>
+                            <span class="text-sm font-medium text-purple-800">影像管理</span>
+                        </button>
+                        <button class="flex flex-col items-center justify-center p-4 bg-yellow-50 hover:bg-yellow-100 rounded-lg transition-colors">
+                            <i class="fa fa-cog text-yellow-600 text-xl mb-2"></i>
+                            <span class="text-sm font-medium text-yellow-800">设置</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 通知 -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-gray-800">通知</h2>
+                        <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                            3条新消息
+                        </span>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <div class="p-3 bg-red-50 border-l-4 border-red-400 rounded-r-lg">
+                            <p class="text-sm font-medium text-red-800">服务器负载过高</p>
+                            <p class="text-xs text-red-700 mt-1">服务器CPU使用率超过90%，请及时处理</p>
+                        </div>
+                        <div class="p-3 bg-yellow-50 border-l-4 border-yellow-400 rounded-r-lg">
+                            <p class="text-sm font-medium text-yellow-800">存储空间警告</p>
+                            <p class="text-xs text-yellow-700 mt-1">磁盘空间即将用尽，建议清理不必要的文件</p>
+                        </div>
+                        <div class="p-3 bg-blue-50 border-l-4 border-blue-400 rounded-r-lg">
+                            <p class="text-sm font-medium text-blue-800">系统更新可用</p>
+                            <p class="text-xs text-blue-700 mt-1">新版本 2.1.0 已发布，包含性能优化和错误修复</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t mt-12">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-4 md:mb-0">
+                    <p class="text-sm text-gray-500">© 2024 超声心动图应变分析系统. 保留所有权利。</p>
+                </div>
+                <div class="flex space-x-6">
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-github text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-twitter text-lg"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-gray-500">
+                        <i class="fa fa-linkedin text-lg"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <!-- 轮播图 JavaScript -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 轮播图功能
+            const carousel = document.querySelector('#carousel');
+            if (carousel) {
+                const wrapper = carousel.querySelector('.carousel-wrapper');
+                const slides = carousel.querySelectorAll('.carousel-slide');
+                const indicators = carousel.querySelectorAll('.indicator');
+                const prevBtn = carousel.querySelector('.carousel-control.prev');
+                const nextBtn = carousel.querySelector('.carousel-control.next');
+                
+                let currentIndex = 0;
+                const slideCount = slides.length;
+                
+                // 更新指示器
+                function updateIndicators() {
+                    indicators.forEach((indicator, index) => {
+                        if (index === currentIndex) {
+                            indicator.classList.add('bg-opacity-100');
+                        } else {
+                            indicator.classList.remove('bg-opacity-100');
+                        }
+                    });
+                }
+                
+                // 切换到指定幻灯片
+                function goToSlide(index) {
+                    currentIndex = index;
+                    const translateX = -currentIndex * 100;
+                    wrapper.style.transform = `translateX(${translateX}%)`;
+                    updateIndicators();
+                }
+                
+                // 下一张
+                function nextSlide() {
+                    currentIndex = (currentIndex + 1) % slideCount;
+                    goToSlide(currentIndex);
+                }
+                
+                // 上一张
+                function prevSlide() {
+                    currentIndex = (currentIndex - 1 + slideCount) % slideCount;
+                    goToSlide(currentIndex);
+                }
+                
+                // 自动播放 (2秒间隔)
+                let autoplayInterval = setInterval(nextSlide, 2000);
+                
+                // 鼠标悬停时暂停自动播放
+                carousel.addEventListener('mouseenter', () => {
+                    clearInterval(autoplayInterval);
+                });
+                
+                // 鼠标离开时恢复自动播放
+                carousel.addEventListener('mouseleave', () => {
+                    autoplayInterval = setInterval(nextSlide, 2000);
+                });
+                
+                // 指示器点击事件
+                indicators.forEach((indicator, index) => {
+                    indicator.addEventListener('click', () => {
+                        goToSlide(index);
+                    });
+                });
+                
+                // 控制按钮事件
+                if (prevBtn) {
+                    prevBtn.addEventListener('click', prevSlide);
+                }
+                
+                if (nextBtn) {
+                    nextBtn.addEventListener('click', nextSlide);
+                }
+                
+                // 初始化
+                updateIndicators();
+            }
+        });
+    </script>
+    </body>
+</html>
